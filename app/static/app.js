@@ -46,6 +46,7 @@ function showTab(name) {
   history.replaceState(null, "", `#${name}`);
   if (name === "checkin") loadPeople();
   if (name === "tracker") loadTracker();
+  if (name === "awards") loadAwards();
   if (name === "admin") loadAdmin();
 }
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
@@ -232,6 +233,62 @@ async function loadTracker() {
   }
 }
 
+// ---------- awards ----------
+
+async function loadAwards() {
+  const data = await api(`/api/awards?end=${currentSession() || isoDay()}`);
+  const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]));
+
+  $("#titles").innerHTML = data.titles.map((t) => `
+    <div class="card title-card">
+      <div class="title-icon">${t.icon}</div>
+      <div class="title-name">${esc(t.name)}</div>
+      <div class="muted small">${esc(t.desc)}</div>
+      <div class="chips">${t.holders.map((id) => `<span class="chip"><span class="dot" style="background:${colorFor(id)}"></span>${esc(peopleById[id].name)}</span>`).join("") || '<span class="muted small">Up for grabs</span>'}</div>
+      ${t.holders.length ? `<div class="muted small">${t.value} ${esc(t.unit)}</div>` : ""}
+    </div>`).join("");
+
+  const cards = $("#badge-cards");
+  cards.innerHTML = "";
+  const count = (p) => Object.keys(p.earned).length;
+  const sorted = [...data.people].sort((a, b) => b.active - a.active || count(b) - count(a));
+  if (!sorted.length) cards.innerHTML = '<p class="empty">No names yet.</p>';
+  for (const p of sorted) {
+    const card = document.createElement("div");
+    card.className = `card person-card${p.active ? "" : " inactive"}`;
+    card.innerHTML = `
+      <div class="top">
+        <div class="avatar" style="background:${colorFor(p.id)}">${esc(initials(p.name))}</div>
+        <div class="name">${esc(p.name)}${p.active ? "" : ' <span class="muted small">(hidden)</span>'}</div>
+        <div class="stats"><div class="stat"><b>${count(p)} / ${data.badges.length}</b><span>badges</span></div></div>
+      </div>
+      <div class="badges"></div>`;
+    const grid = card.querySelector(".badges");
+    const detail = document.createElement("div");
+    detail.className = "badge-detail small";
+    // Earned first, each group in catalog order
+    const ordered = [...data.badges].sort((a, b) => !!p.earned[b.id] - !!p.earned[a.id]);
+    for (const b of ordered) {
+      const day = p.earned[b.id];
+      const prog = p.progress[b.id];
+      const btn = document.createElement("button");
+      btn.className = `badge${day ? " earned" : ""}`;
+      btn.title = b.desc;
+      btn.setAttribute("aria-label", `${b.name}, ${day ? "earned" : "locked"}`);
+      btn.innerHTML = `<span class="badge-icon">${b.icon}</span><span class="badge-name">${esc(b.name)}</span>
+        <span class="badge-sub">${day ? prettyDay(day, { month: "short", day: "numeric", year: "numeric" }) : prog ? `${prog[0]} / ${prog[1]}` : "Locked"}</span>`;
+      btn.addEventListener("click", () => {
+        grid.querySelectorAll(".selected").forEach((el) => el.classList.remove("selected"));
+        btn.classList.add("selected");
+        btn.after(detail); // full-width grid row, so it opens right under this badge
+        detail.innerHTML = `<b>${esc(b.name)}</b> — ${esc(b.desc)}. <span class="muted">${day ? `Earned ${prettyDay(day)}.` : prog ? `${b.id.startsWith("streak") ? "Best streak" : "Progress"} so far: ${prog[0]} of ${prog[1]}.` : "Not earned yet."}</span>`;
+      });
+      grid.appendChild(btn);
+    }
+    cards.appendChild(card);
+  }
+}
+
 // ---------- admin ----------
 
 async function loadAdmin() {
@@ -348,6 +405,6 @@ api("/api/config").then((c) => {
   document.title = c.title;
 });
 const initial = location.hash.slice(1);
-showTab(["checkin", "tracker", "admin"].includes(initial) ? initial : "checkin");
+showTab(["checkin", "tracker", "awards", "admin"].includes(initial) ? initial : "checkin");
 // Keep the list fresh if it's left open on a shared screen
 setInterval(() => { if ($("#tab-checkin").classList.contains("active")) loadPeople(); }, 30000);

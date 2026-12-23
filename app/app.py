@@ -7,6 +7,8 @@ from hmac import compare_digest
 
 from flask import Flask, Response, g, jsonify, request
 
+from awards import compute_awards, monday_streak
+
 DB_PATH = os.environ.get("DB_PATH", "/data/checkins.db")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
 APP_TITLE = os.environ.get("APP_TITLE", "Gaming Monday")
@@ -219,21 +221,17 @@ def stats():
                    session_days=len([d for d in sessions if d >= start]))
 
 
-def monday_streak(person_days, sessions, today):
-    """Consecutive most-recent sessions this person attended.
-
-    Tonight's session doesn't break a streak until it's over, so someone who
-    hasn't checked in yet today keeps last week's streak.
-    """
-    streak = 0
-    for d in reversed(sessions):
-        if d in person_days:
-            streak += 1
-        elif d == today:
-            continue
-        else:
-            break
-    return streak
+@app.route("/api/awards")
+def awards():
+    end = parse_day(request.args.get("end")) or date.today().isoformat()
+    db = get_db()
+    people = db.execute(
+        "SELECT id, name, active FROM people ORDER BY sort_order, name COLLATE NOCASE"
+    ).fetchall()
+    rows = db.execute(
+        f"SELECT person_id, day FROM checkins WHERE {MONDAY_SQL} AND day <= ? ORDER BY day, created_at, id", (end,)
+    ).fetchall()
+    return jsonify(compute_awards(people, [tuple(r) for r in rows], end))
 
 
 # ---------- admin API ----------

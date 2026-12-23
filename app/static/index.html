@@ -16,6 +16,7 @@
   <nav>
     <button class="tab active" data-tab="checkin">Check In</button>
     <button class="tab" data-tab="tracker">Tracker</button>
+    <button class="tab" data-tab="awards">Awards</button>
     <button class="tab" data-tab="admin">Admin</button>
     <button id="theme-toggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
   </nav>
@@ -51,6 +52,17 @@
 
     <h2 class="section-title">By person</h2>
     <div id="person-cards" class="person-cards"></div>
+  </section>
+
+  <!-- Awards -->
+  <section id="tab-awards" class="panel">
+    <h2>Current titles</h2>
+    <p class="muted small sub">Held by whoever is in the lead. Ties share the title.</p>
+    <div id="titles" class="titles"></div>
+
+    <h2 class="section-title">Badges</h2>
+    <p class="muted small sub">Yours to keep once earned. Pick a badge to see how to get it.</p>
+    <div id="badge-cards" class="person-cards"></div>
   </section>
 
   <!-- Admin -->

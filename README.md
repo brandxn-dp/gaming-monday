@@ -46,4 +46,5 @@ Docker tab → **Add Container**, then set:
 
 - **Check In** – open on Mondays (until 6 AM Tuesday for late sessions). Each person checks in once per Monday; click again to undo.
 - **Tracker** – one square per Monday for the last 52 weeks; darker green = more people (hover for names, click for details). Below it, one strip per person with Mondays attended, attendance % and week streak. Only Mondays count, and a Monday nobody played never breaks a streak.
+- **Awards** – titles held by whoever currently leads (ties share), plus permanent badges per person with progress toward the rest. Everything is worked out from check-in history; rules live in `app/awards.py`.
 - **Admin** – add, rename, reorder, hide (keeps history) or delete (removes history) names.
